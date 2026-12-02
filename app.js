@@ -88,7 +88,7 @@ const subsSorted = (filter = () => true) => sorted(D.subs.filter(filter), s => s
 
 /* ---------- estado de pantalla ---------- */
 const S = {screen: 'menu', sel: null, editing: null, confirm: null, filtro: 'Todos', per: 'mes', r1: '', r2: '', statItem: null,
-  chk: {}, paid: {}, superDate: null, superCat: 'Todas', cfg: null, cfgDel: null, pend: null};
+  chk: {}, paid: {}, qty: {}, superDate: null, superCat: 'Todas', cfg: null, cfgDel: null, pend: null};
 function go(s, sel) { S.screen = s; S.sel = sel || null; S.editing = S.confirm = S.cfg = S.cfgDel = S.pend = null; render(); scrollTo(0, 0); }
 let tt;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2200); }
@@ -184,13 +184,16 @@ function vSuper() {
   const cats = sorted(D.artCats, c => c.name);
   const arts = sorted(D.arts.filter(a => S.superCat === 'Todas' || a.cat === S.superCat), a => a.name);
   const sel = D.arts.filter(a => S.chk[a.id]);
-  const tot = sel.reduce((s, a) => s + (+S.paid[a.id] || a.lista), 0);
+  const tot = sel.reduce((s, a) => s + totalArt(a), 0);
   const body = !D.arts.length ? `<div class="empty">Aún no hay artículos. Créalos en Configurar.<br><br><button class="btn sm" onclick="go('conf')">Ir a Configurar</button></div>` :
     arts.map(a => { const c = artCatOf(a.cat), on = !!S.chk[a.id];
       return `<div class="art ${on ? 'on' : ''}"><div class="top"><input type="checkbox" id="c${a.id}" ${on ? 'checked' : ''} aria-label="Comprado: ${esc(a.name)}" onchange="S.chk['${a.id}']=this.checked;render()"><b>${esc(a.name)}</b><span class="tag ${artTag(c ? c.name : '')}">${esc(c ? c.name : 'Sin categoría')}</span></div>
-      <div class="pair" style="margin-top:8px"><div><label>Último pagado</label><input class="lock" value="${a.ult ? CLP(a.ult) : '—'}" readonly></div>
-      <div><label for="l${a.id}">Valor lista</label><input id="l${a.id}" type="number" inputmode="numeric" min="0" value="${a.lista}" onchange="setLista('${a.id}',this.value)"></div></div>
-      ${on ? `<label for="p${a.id}">Valor pagado (vacío = precio lista)</label><input id="p${a.id}" type="number" inputmode="numeric" min="0" placeholder="${a.lista}" value="${S.paid[a.id] || ''}" oninput="S.paid['${a.id}']=this.value;updTot()">` : ''}</div>`; }).join('');
+      <div class="pair" style="margin-top:8px"><div><label>Último unitario pagado</label><input class="lock" value="${a.ult ? CLP(a.ult) : '—'}" readonly></div>
+      <div><label for="l${a.id}">Valor unitario lista</label><input id="l${a.id}" type="number" inputmode="numeric" min="0" value="${a.lista}" onchange="setLista('${a.id}',this.value)"></div></div>
+      ${on ? `<div class="pair"><div><label for="q${a.id}">Cantidad</label><input id="q${a.id}" type="number" inputmode="decimal" min="0" step="0.1" placeholder="1" value="${S.qty[a.id] || ''}" oninput="S.qty['${a.id}']=this.value;updRow('${a.id}')"></div>
+      <div><label>Total referencial (lista × cantidad)</label><input class="lock" id="r${a.id}" value="${CLP(a.lista * qtyArt(a))}" readonly></div></div>
+      <label for="p${a.id}">Total pagado (vacío = total referencial)</label><input id="p${a.id}" type="number" inputmode="numeric" min="0" placeholder="${Math.round(a.lista * qtyArt(a))}" value="${S.paid[a.id] || ''}" oninput="S.paid['${a.id}']=this.value;updRow('${a.id}')">
+      <label>Valor unitario pagado (calculado)</label><input class="lock" id="u${a.id}" value="${CLP(unitArt(a))}" readonly>` : ''}</div>`; }).join('');
   return head('Supermercado/Almacén', 1) + `<label for="sf">Fecha de compra</label><input id="sf" type="date" value="${S.superDate}" onchange="S.superDate=this.value">
     <div class="chips"><button class="chip ${S.superCat === 'Todas' ? 'on' : ''}" onclick="S.superCat='Todas';render()">Todas</button>${cats.map(c => `<button class="chip ${S.superCat === c.id ? 'on' : ''}" onclick="S.superCat='${c.id}';render()">${esc(c.name)}</button>`).join('')}</div>
     ${body}
@@ -198,11 +201,21 @@ function vSuper() {
     <p class="note">El precio lista solo cambia cuando tú lo editas. Puedes grabar el mismo artículo varias veces en el día.</p>`;
 }
 function setLista(id, v) { const a = D.arts.find(x => x.id === id); a.lista = Math.max(0, Math.round(+v || 0)); save(); render(); }
-function updTot() { $('#tot').textContent = CLP(D.arts.filter(a => S.chk[a.id]).reduce((s, a) => s + (+S.paid[a.id] || a.lista), 0)); }
+const qtyArt = a => { const q = +String(S.qty[a.id] || '').replace(',', '.'); const r = Math.round(q * 10) / 10; return r > 0 ? r : 1; }; // máximo 1 decimal (ej: 1,4 kg)
+const totalArt = a => { const p = Math.round(+S.paid[a.id]); return p > 0 ? p : Math.round(a.lista * qtyArt(a)); };
+const unitArt = a => Math.round(totalArt(a) / qtyArt(a));
+function updRow(id) {
+  const a = D.arts.find(x => x.id === id);
+  $('#r' + id).value = CLP(a.lista * qtyArt(a)); $('#p' + id).placeholder = Math.round(a.lista * qtyArt(a)); $('#u' + id).value = CLP(unitArt(a));
+  $('#tot').textContent = CLP(D.arts.filter(x => S.chk[x.id]).reduce((s, x) => s + totalArt(x), 0));
+}
 function grabarSuper() {
   const d = $('#sf').value || today(); let n = 0;
-  D.arts.filter(a => S.chk[a.id]).forEach(a => { const p = Math.round(+S.paid[a.id] || a.lista); if (p > 0) { D.recs.push({id: uid(), d, itemId: SUPER, amt: p, note: a.name, artId: a.id}); a.ult = p; n++; } });
-  S.chk = {}; S.paid = {}; save(); render(); toast(n ? 'Compra grabada' : 'Nada que grabar: los valores son 0');
+  D.arts.filter(a => S.chk[a.id]).forEach(a => {
+    const q = qtyArt(a), t = totalArt(a);
+    if (t > 0) { D.recs.push({id: uid(), d, itemId: SUPER, amt: t, qty: q, unit: unitArt(a), note: a.name + (q !== 1 ? ' × ' + String(q).replace('.', ',') : ''), artId: a.id}); a.ult = unitArt(a); n++; }
+  });
+  S.chk = {}; S.paid = {}; S.qty = {}; save(); render(); toast(n ? 'Compra grabada' : 'Nada que grabar: los valores son 0');
 }
 
 /* ---------- estadísticas ---------- */
@@ -303,7 +316,7 @@ function leerImp(inp) {
   rd.onload = () => { try { const j = JSON.parse(rd.result), d = j.data || j; if (!valid(d)) throw 0; S.pend = {d, at: j.exportedAt || ''}; render(); } catch (e) { toast('El archivo no es un respaldo válido'); } };
   rd.readAsText(f);
 }
-function confirmarImp() { const d = ensureSys(S.pend.d); d.lastBackup = d.lastBackup || null; D = d; S.pend = null; S.chk = {}; S.paid = {}; save(); render(); toast('Datos restaurados'); }
+function confirmarImp() { const d = ensureSys(S.pend.d); d.lastBackup = d.lastBackup || null; D = d; S.pend = null; S.chk = {}; S.paid = {}; S.qty = {}; save(); render(); toast('Datos restaurados'); }
 function vResp() {
   return head('Respaldo', 1) + banner() + `<div class="total"><small>Último respaldo</small><b>${D.lastBackup ? fdy(D.lastBackup) : 'Nunca'}</b><small>El aviso naranja aparece pasados 6 días.</small></div>
     <button class="btn" onclick="exportar()">Descargar respaldo</button>
