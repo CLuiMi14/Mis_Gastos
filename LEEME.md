@@ -8,3 +8,12 @@ Publicar en GitHub Pages:
 
 Tus datos quedan solo en el celular. Usa siempre la misma dirección web: otra dirección significa datos separados.
 Descarga respaldos desde la pestaña Respaldo.
+
+## Versión 4 (diciembre 2026)
+- Revisa y limpia los datos al abrir y al restaurar (un dato dañado ya no deja la app en blanco).
+- Antes de restaurar guarda una copia de tus datos para poder deshacer.
+- Eliminar muestra "Deshacer" por unos segundos.
+- El respaldo solo se marca como hecho cuando confirmas que el archivo quedó guardado.
+- Contraseña opcional para el respaldo y PIN opcional para abrir la app (Configurar › Seguridad).
+- Botón "i" de ayuda en cada pantalla, registros por mes y buscador, aviso de nueva versión.
+- El service worker ya no borra los cachés de tus otras apps en el mismo sitio.
