@@ -524,8 +524,10 @@ const nombreResp = ext => 'misgastos-' + today() + (S.encOn ? '-protegido' : '')
 if (window.CL_MANT) { window.CL_MANT.backup = () => descargar(); window.CL_MANT.puedeBackup = () => !S.locked; }
 async function descargar() {
   let o; try { o = await armarRespaldo(); } catch (e) { return toast(typeof e === 'string' ? e : 'No se pudo crear el respaldo'); }
-  bajar(JSON.stringify(o, null, 1), nombreResp('.json'));
-  S.askBk = true; render(); // solo se marca como hecho si la persona confirma que el archivo quedó
+  const r = await CLGuardar.guardar(new Blob([JSON.stringify(o, null, 1)], {type: 'application/json'}), nombreResp('.json'), {titulo: 'Respaldo Mis Gastos'});
+  if (r === 'cancelado') return toast(CLGuardar.mensaje(r));
+  if (r === 'descarga') { S.askBk = true; render(); return; } // una descarga puede fallar sin aviso: se confirma a mano
+  marcarRespaldo(CLGuardar.mensaje(r)); // carpeta o menú Compartir: el sistema confirmó la entrega
 }
 const puedeCompartir = () => { try { return !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.txt', {type: 'text/plain'})]})); } catch (e) { return false; } };
 async function compartir() {
@@ -535,7 +537,7 @@ async function compartir() {
   try { await navigator.share({files: [f], title: 'Respaldo Mis Gastos'}); marcarRespaldo(); }
   catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo compartir. Usa Descargar'); }
 }
-function marcarRespaldo() { D.lastBackup = today(); S.askBk = false; save(); render(); toast('Respaldo registrado'); }
+function marcarRespaldo(m) { D.lastBackup = today(); S.askBk = false; save(); render(); toast(typeof m === 'string' ? m : 'Respaldo registrado'); }
 function usarRespaldo(j) {
   const raw = j && typeof j === 'object' && j.data && typeof j.data === 'object' ? j.data : j;
   const r = sanit(raw); if (!r) return toast('El archivo no es un respaldo válido');
@@ -581,7 +583,7 @@ function vResp() {
     ${S.askBk ? `<div class="banner" style="display:block"><b>¿Quedó guardado el archivo?</b><br>Revisa la notificación de descarga o tu carpeta Descargas. Confirma solo si lo ves.<div class="edit"><button class="btn sm" onclick="marcarRespaldo()">Sí, quedó guardado</button><button class="btn sm alt" onclick="S.askBk=false;render()">No, reintentar</button></div></div>` : ''}
     ${HAS_CRYPTO ? `<label class="chk"><input type="checkbox" ${S.encOn ? 'checked' : ''} onchange="S.encOn=this.checked;render()"> Proteger el respaldo con contraseña (opcional)</label>` : ''}
     ${S.encOn ? `<label for="bp1">Contraseña (mínimo 6 caracteres)</label><input id="bp1" type="password" autocomplete="new-password"><label for="bp2">Repetir contraseña</label><input id="bp2" type="password" autocomplete="new-password"><p class="note" style="color:var(--inn)">Si olvidas esta contraseña, el respaldo no se podrá abrir. Nadie puede recuperarla.</p>` : ''}
-    <div class="stack"><button class="btn" onclick="descargar()">Descargar respaldo</button>${puedeCompartir() ? '<button class="btn alt" onclick="compartir()">Enviar a Drive o correo</button>' : ''}</div>
+    <div class="stack"><button class="btn" onclick="descargar()">Respaldar (elegir carpeta o Drive)</button></div>
     <p class="note">Guarda el archivo en tu nube o correo. Si cambias de celular o borras los datos de la app, podrás restaurarlo aquí.</p>
     <h2>Restaurar desde un respaldo</h2><label for="imp">Elige el archivo (.json o .txt)</label><input id="imp" type="file" accept=".json,.txt,application/json,text/plain" onchange="leerImp(this)">
     ${pend && pend.enc ? `<div class="banner" style="margin-top:14px;display:block"><b>Respaldo protegido</b><label for="ip">Contraseña del respaldo</label><input id="ip" type="password" autocomplete="off"><div class="edit"><button class="btn sm" onclick="abrirProtegido()">Abrir</button><button class="btn sm alt" onclick="S.pend=null;render()">Cancelar</button></div></div>` :
