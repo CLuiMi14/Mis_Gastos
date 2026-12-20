@@ -209,7 +209,7 @@ const HELP = {
   stats: ['Estadísticas', '<ul><li>Elige Día, Semana, Mes, Año o un Rango.</li><li>Tortas: reparto por subcategoría y del súper por tipo.</li><li>Barras: últimos 6 meses.</li></ul>'],
   conf: ['Configurar', '<ul><li>Crea, renombra o elimina subcategorías, ítems, categorías y artículos.</li><li>Alimentación y Supermercado solo se pueden renombrar.</li><li>No se borra algo que tenga registros: muévelos primero.</li><li>PIN opcional: oculta la app a quien tome tu celular.</li></ul>'],
   resp: ['Respaldo', '<ul><li>Descarga un archivo con todos tus datos y guárdalo en tu nube o correo.</li><li>Confirma que quedó guardado: solo así se marca el respaldo.</li><li>Contraseña opcional: si la olvidas, el archivo no se abre.</li><li>Antes de restaurar se guarda una copia de tus datos actuales.</li></ul>'],
-  lock: ['Olvidé mi PIN', '<ul><li>El PIN no se puede recuperar.</li><li>Opción: en Chrome, Configuración › Configuración de sitios › Todos los sitios › este sitio › Borrar datos.</li><li>Luego abre la app y restaura tu último respaldo.</li><li>Ojo: borrar datos también afecta otras apps tuyas del mismo sitio.</li></ul>']
+  lock: ['Olvidé mi PIN', '<ul><li>El PIN no se puede recuperar.</li><li>Puedes borrar SOLO los datos de Mis Gastos con el botón de abajo. No afecta a tus otras apps.</li><li>Luego restaura tu último respaldo en Respaldo.</li><li>Evita “Borrar datos del sitio” en Chrome: borra todas tus apps.</li></ul><div id="clm-host"></div>']
 };
 function vInfo() {
   const [t, h] = HELP[S.locked ? 'lock' : S.screen] || HELP.menu;
@@ -521,6 +521,7 @@ async function armarRespaldo() {
   return cifrar(o, p1);
 }
 const nombreResp = ext => 'misgastos-' + today() + (S.encOn ? '-protegido' : '') + ext;
+if (window.CL_MANT) { window.CL_MANT.backup = () => descargar(); window.CL_MANT.puedeBackup = () => !S.locked; }
 async function descargar() {
   let o; try { o = await armarRespaldo(); } catch (e) { return toast(typeof e === 'string' ? e : 'No se pudo crear el respaldo'); }
   bajar(JSON.stringify(o, null, 1), nombreResp('.json'));
@@ -586,7 +587,7 @@ function vResp() {
     ${pend && pend.enc ? `<div class="banner" style="margin-top:14px;display:block"><b>Respaldo protegido</b><label for="ip">Contraseña del respaldo</label><input id="ip" type="password" autocomplete="off"><div class="edit"><button class="btn sm" onclick="abrirProtegido()">Abrir</button><button class="btn sm alt" onclick="S.pend=null;render()">Cancelar</button></div></div>` :
     pend ? `<div class="banner" style="margin-top:14px;display:block"><b>¿Reemplazar tus datos actuales?</b><br>El respaldo tiene ${pend.d.recs.length} registros${pend.at ? ' (del ' + esc(fdt(pend.at)) + ')' : ''}${pend.bad ? ', y se omitieron ' + pend.bad + ' dato(s) dañado(s)' : ''}. Tus datos actuales (${D.recs.length} registros) quedarán guardados como copia para deshacer.<div class="edit"><button class="btn sm bad" onclick="confirmarImp()">Reemplazar</button><button class="btn sm alt" onclick="S.pend=null;render()">Cancelar</button></div></div>` : ''}
     ${prev ? `<h2>Deshacer restauración</h2><p class="note">Hay una copia de los datos que tenías antes de restaurar (${(prev.data.recs || []).length} registros, guardada el ${esc(fdt(prev.at))}).</p><button class="btn alt" onclick="deshacerImp()">Volver a esos datos</button>` : ''}
-    ${memOnly ? '<p class="note" style="color:var(--inn)">No se pudo guardar en el celular. Descarga un respaldo ahora.</p>' : ''}`;
+    ${memOnly ? '<p class="note" style="color:var(--inn)">No se pudo guardar en el celular. Descarga un respaldo ahora.</p>' : ''}<div id="clm-host"></div>`;
 }
 
 /* ---------- arranque ---------- */
