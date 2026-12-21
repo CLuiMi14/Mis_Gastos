@@ -232,7 +232,6 @@ function vMenu() {
   D.items.forEach(i => { const a = actual(i.id); catOfItem(i) === 'Fijo' ? f += a : v += a; });
   const b = (ic, tx, s) => `<button class="bar" onclick="go('${s}')"><i></i><i></i><i></i><i></i><span><em>${ic}</em>${tx}</span></button>`;
   return head('Mis Gastos') +
-    (S.upd ? `<div class="banner"><span>✨ Hay una nueva versión lista.</span><button class="btn sm" onclick="location.reload()">Actualizar</button></div>` : '') +
     (bootMsg ? `<div class="banner" style="display:block">${esc(bootMsg)}<div class="edit"><button class="btn sm alt" onclick="bootMsg='';render()">Entendido</button></div></div>` : '') +
     banner() +
     `<div class="total"><small>Total del mes</small><b>${CLP(f + v)}</b><small>Fijos ${CLP(f)} · Variables ${CLP(v)}</small></div>
@@ -606,7 +605,6 @@ function render() {
 render();
 let swReg = null;
 if ('serviceWorker' in navigator) {
-  const habia = !!navigator.serviceWorker.controller; // si ya había una versión, la nueva se avisa
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !S.upd) { S.upd = true; if (S.screen === 'menu') render(); } });
+  // El aviso de versión nueva lo da actualizacion.js (aviso verde en todas las pantallas).
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {}));
 }
