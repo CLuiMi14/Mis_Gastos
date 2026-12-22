@@ -3,7 +3,7 @@
 // Todas tus apps en cluimi14.github.io comparten el mismo espacio de cachés:
 // por eso esta app solo borra SUS cachés viejos (los que empiezan con "misgastos-").
 const P = 'misgastos-';
-const V = P + 'v12';
+const V = P + 'v13';
 const FILES = ['./', './index.html', './styles.css', './app.js', './guardar.js', './mantenimiento.js','./actualizacion.js','./luilab-firma.js', './mant-config.js', './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './icon-maskable-512.png?v=3'];
 self.addEventListener('install', e => {
   // cache: 'reload' evita copiar archivos viejos guardados por el navegador
